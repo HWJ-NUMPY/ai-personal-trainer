@@ -1,6 +1,6 @@
 import json
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 PROJECT_PATH = os.path.abspath('.')
 print(PROJECT_PATH)
@@ -24,7 +24,7 @@ def save_data(data):
 
 
 def save_workout(workout):
-    """添加训练记录"""
+    """添加训练记录（包括休息日）"""
     data = load_data()
     data["workout"].append({
         "date": datetime.now().strftime("%Y-%m-%d"),
@@ -33,9 +33,40 @@ def save_workout(workout):
     save_data(data)
 
 
+def add_rest_day():
+    """记录休息日"""
+    save_workout({
+        "type": "休息",
+        "duration": 0,
+        "intensity": "无"
+    })
+    print("已记录休息日，好好恢复！")
+
+
 def get_yesterday_workout():
     """获取昨天的训练记录"""
     data = load_data()
-    yesterday = datetime.now().strftime("%Y-%m-%d")
-    # 返回最后一条记录
-    return data["workouts"][-1] if data["workouts"] else None
+    if not data["workouts"]:
+        return None
+    yesterday = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
+
+    # 查找昨天的记录
+    for workout in reversed(data['workouts']):
+        if workout["date"] == yesterday:
+            return workout
+
+    return None
+
+
+def get_last_workout():
+    """获取最近一次训练（忽略休息日）"""
+    data = load_data()
+    if not data["workouts"]:
+        return None
+
+    # 从最新到最旧找第一个不是休息的记录
+    for workout in reversed(data["workouts"]):
+        if workout.get("type") != "休息":
+            return workout
+
+    return None
